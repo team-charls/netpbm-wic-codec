@@ -140,6 +140,16 @@ public:
         Assert::IsTrue(GUID_WICPixelFormat8bppGray == pixel_format);
     }
 
+    TEST_METHOD(GetPixelFormat_8bit_pam_image) // NOLINT
+    {
+        const com_ptr bitmap_frame_decoder{create_frame_decoder(L"tulips-gray-8bit-512-512.pam")};
+
+        GUID pixel_format;
+        const auto result{bitmap_frame_decoder->GetPixelFormat(&pixel_format)};
+        Assert::AreEqual(success_ok, result);
+        Assert::IsTrue(GUID_WICPixelFormat8bppGray == pixel_format);
+    }
+
     TEST_METHOD(GetPixelFormat_12bit_image) // NOLINT
     {
         const com_ptr bitmap_frame_decoder{create_frame_decoder(L"medical-m612-12bit.pgm")};
@@ -325,6 +335,23 @@ public:
     TEST_METHOD(decode_8_bit_color) // NOLINT
     {
         const com_ptr bitmap_frame_decoder{create_frame_decoder(L"jpegls-conformance-test-8bit-256-256.ppm")};
+
+        uint32_t width;
+        uint32_t height;
+
+        check_hresult(bitmap_frame_decoder->GetSize(&width, &height));
+        const uint32_t stride{width * 3};
+        vector<std::byte> buffer(static_cast<size_t>(height) * stride);
+
+        const auto result{copy_pixels(bitmap_frame_decoder.get(), stride, buffer)};
+        Assert::AreEqual(success_ok, result);
+
+        compare("jpegls-conformance-test-8bit-256-256.ppm", buffer);
+    }
+
+    TEST_METHOD(decode_8_bit_color_pam) // NOLINT
+    {
+        const com_ptr bitmap_frame_decoder{create_frame_decoder(L"jpegls-conformance-test-8bit-256-256.pam")};
 
         uint32_t width;
         uint32_t height;

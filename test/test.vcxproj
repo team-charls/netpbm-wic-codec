@@ -91,6 +91,9 @@
     <CopyFileToFolders Include="data-files\tulips-gray-8bit-512-512.pgm">
       <FileType>Document</FileType>
     </CopyFileToFolders>
+    <CopyFileToFolders Include="data-files\tulips-gray-8bit-512-512.pam">
+      <FileType>Document</FileType>
+    </CopyFileToFolders>
     <CopyFileToFolders Include="data-files\medical-m612-12bit.pgm">
       <FileType>Document</FileType>
     </CopyFileToFolders>
@@ -110,6 +113,9 @@
       <FileType>Document</FileType>
     </CopyFileToFolders>
     <CopyFileToFolders Include="data-files\jpegls-conformance-test-8bit-256-256.ppm">
+      <FileType>Document</FileType>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="data-files\jpegls-conformance-test-8bit-256-256.pam">
       <FileType>Document</FileType>
     </CopyFileToFolders>
     <CopyFileToFolders Include="data-files\16bit_2x1.ppm">

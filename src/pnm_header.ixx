@@ -18,21 +18,11 @@ import util;
 using std::uint32_t;
 using winrt::throw_hresult;
 
-export enum class PnmType { Bitmap, Graymap, Pixmap, ArbitraryMap };
-
-export bool is_pnm_file(_In_ IStream* stream)
-{
-    char magic[2];
-
-    unsigned long read;
-    check_hresult(stream->Read(magic, sizeof magic, &read), wincodec::error_stream_read);
-
-    return read == sizeof magic && magic[0] == 'P' && (magic[1] == '5' || magic[1] == '6' || magic[1] == '7');
-}
+export enum class image_type { black_and_white, grayscale, rgb, rgba};
 
 export struct pnm_header
 {
-    PnmType PnmType;
+    image_type image_type;
     bool AsciiFormat;
     uint32_t width;
     uint32_t height;
@@ -42,20 +32,20 @@ export struct pnm_header
 
     explicit pnm_header(buffered_stream_reader& streamReader)
     {
-        winrt::check_hresult(Parse(streamReader));
+        winrt::check_hresult(parse(streamReader));
     }
 
-    HRESULT Parse(buffered_stream_reader& streamReader)
+    HRESULT parse(buffered_stream_reader& streamReader)
     {
         char magic[2];
         ULONG bytesRead;
 
         streamReader.read_bytes(&magic, sizeof(magic), &bytesRead);
         if (bytesRead != sizeof(magic))
-            throw_hresult(wincodec::error_bad_header);
+            return wincodec::error_bad_header;
 
         if (magic[0] != 'P')
-            throw_hresult(wincodec::error_bad_header);
+            return wincodec::error_bad_header;
 
         AsciiFormat = false;
 
@@ -65,26 +55,29 @@ export struct pnm_header
             AsciiFormat = true;
             [[fallthrough]];
         case '4': // P4: bitmap, binary
-            PnmType = PnmType::Bitmap;
+            image_type = image_type::black_and_white;
             break;
         case '2': // P2: graymap, ASCII
             AsciiFormat = true;
             [[fallthrough]];
         case '5': // P5: graymap, binary
-            PnmType = PnmType::Graymap;
+            image_type = image_type::grayscale;
             break;
         case '3': // P3: pixmap, ASCII
             AsciiFormat = true;
             [[fallthrough]];
         case '6': // P6: pixmap, binary
-            PnmType = PnmType::Pixmap;
+            image_type = image_type::rgb;
             break;
         case '7': // P7: PAM (Portable Arbitrary Map)
-            return ParsePamHeader(streamReader);
+            return parse_pam_header(streamReader);
 
         default:
-            throw_hresult(wincodec::error_bad_header);
+            return wincodec::error_bad_header;
         }
+
+        if (AsciiFormat)
+            return wincodec::error_bad_header; // not supported yet.
 
         width = streamReader.read_int();
         height = streamReader.read_int();
@@ -94,7 +87,7 @@ export struct pnm_header
 
         int maxColorValue;
 
-        if (PnmType != PnmType::Bitmap)
+        if (image_type != image_type::black_and_white)
         {
             maxColorValue = streamReader.read_int();
         }
@@ -102,23 +95,24 @@ export struct pnm_header
             maxColorValue = 1;
 
         if (maxColorValue < 1 || maxColorValue > 65535)
-            return WINCODEC_ERR_BADHEADER;
+            return wincodec::error_bad_header;
 
         MaxColorValue = static_cast<USHORT>(maxColorValue);
 
-        return success_ok;
+        return S_OK;
     }
 
-    HRESULT ParsePamHeader(buffered_stream_reader& streamReader)
+    HRESULT parse_pam_header(buffered_stream_reader& streamReader)
     {
         char token_buffer[9];
+        std::string tuple_type;
 
         for (;;)
         {
             streamReader.read_string(token_buffer, 9);
             const std::string_view token{token_buffer};
             if (token == "ENDHDR")
-                return success_ok;
+                break;
 
             if (token == "HEIGHT")
             {
@@ -130,10 +124,23 @@ export struct pnm_header
             }
             else if (token == "DEPTH")
             {
-                if (const int depth = streamReader.read_int(); depth != 4)
-                    winrt::throw_hresult(wincodec::error_bad_header);
+                const int depth = streamReader.read_int();
 
-                PnmType = PnmType::ArbitraryMap;
+                switch (depth)
+                {
+                case 1:
+                    image_type = image_type::grayscale;
+                    break;
+                case 3:
+                    image_type = image_type::rgb;
+                    break;
+                case 4:
+                    image_type = image_type::rgba;
+                    break;
+
+                default:
+                    return wincodec::error_bad_header;
+                }
             }
             else if (token == "MAXVAL")
             {
@@ -143,9 +150,107 @@ export struct pnm_header
             {
                 char tuple_type_buffer[17];
                 streamReader.read_string(tuple_type_buffer, 16);
-                if (const std::string_view tuple_type{tuple_type_buffer}; tuple_type != "RGB_ALPHA")
-                    winrt::throw_hresult(wincodec::error_bad_header);
+                tuple_type = tuple_type_buffer;
             }
         }
+
+        switch (image_type)
+        {
+        case image_type::grayscale:
+            if (tuple_type != "GRAYSCALE")
+                return wincodec::error_bad_header;
+            break;
+
+        case image_type::rgb:
+            if (tuple_type != "RGB")
+                return wincodec::error_bad_header;
+            break;
+
+        case image_type::rgba:
+            if (tuple_type != "RGB_ALPHA")
+                return wincodec::error_bad_header;
+            break;
+
+        default:
+            return wincodec::error_bad_header;
+        }
+
+        return S_OK;
     }
 };
+
+
+export [[nodiscard]] std::optional<std::pair<GUID, uint32_t>> try_get_pixel_format_and_shift(const image_type image_type,
+                                                                                             const uint32_t bits_per_sample)
+{
+    switch (image_type)
+    {
+    case image_type::black_and_white:
+        break;
+
+    case image_type::grayscale:
+        switch (bits_per_sample)
+        {
+        case 2:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat2bppGray, 0));
+
+        case 4:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat4bppGray, 0));
+
+        case 8:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat8bppGray, 0));
+
+        case 10:
+        case 12:
+        case 16:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat16bppGray, 16 - bits_per_sample));
+
+        default:
+            break;
+        }
+        break;
+
+    case image_type::rgb:
+        switch (bits_per_sample)
+        {
+        case 8:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat24bppRGB, 0));
+        case 16:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat48bppRGB, 0));
+        default:
+            break;
+        }
+        break;
+
+    case image_type::rgba:
+        switch (bits_per_sample)
+        {
+        case 8:
+            return std::make_optional(std::make_pair(GUID_WICPixelFormat32bppRGBA, 0));
+        default:
+            break;
+        }
+        break;
+    }
+
+    return std::nullopt;
+}
+
+
+export bool is_pnm_file(_In_ IStream* stream)
+{
+    try
+    {
+        buffered_stream_reader stream_reader{stream};
+
+        HRESULT hr = pnm_header().parse(stream_reader);
+        if (SUCCEEDED(hr))
+            return true;
+    }
+    catch (winrt::hresult_error const&)
+    {
+        // Failed I/O operations are considered as not a PNM file.
+    }
+
+    return false;
+}

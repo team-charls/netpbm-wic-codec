@@ -179,6 +179,7 @@ public:
             "WIDTH 200\n"
             "DEPTH 4\n"
             "MAXVAL 255\n"
+            "TUPLTYPE RGB_ALPHA\n"
             "ENDHDR\n"
         };
         source.insert(source.end(), pnm_header.begin(), pnm_header.end());

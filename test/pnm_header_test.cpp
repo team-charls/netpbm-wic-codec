@@ -58,7 +58,9 @@ public:
 
     TEST_METHOD(is_pnm_file_for_p5) // NOLINT
     {
-        constexpr array initial_values{byte{'P'}, byte{'5'}};
+        constexpr array initial_values{
+            byte{'P'}, byte{'5'}, byte{'\n'}, byte{'4'}, byte{'0'}, byte{'0'}, byte{' '}, byte{'3'}, byte{'0'}, byte{'0'},
+            byte{'\n'}, byte{'2'}, byte{'5'}, byte{'5'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
         const bool result{is_pnm_file(stream.get())};
@@ -67,7 +69,9 @@ public:
 
     TEST_METHOD(is_pnm_file_for_p6) // NOLINT
     {
-        constexpr array initial_values{byte{'P'}, byte{'6'}};
+        constexpr array initial_values{byte{'P'},  byte{'6'}, byte{'\n'}, byte{'4'}, byte{'0'},
+                                       byte{'0'},  byte{' '}, byte{'3'},  byte{'0'}, byte{'0'},
+                                       byte{'\n'}, byte{'2'}, byte{'5'},  byte{'5'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
         const bool result{is_pnm_file(stream.get())};
@@ -76,14 +80,21 @@ public:
 
     TEST_METHOD(is_pnm_file_for_p7) // NOLINT
     {
-        constexpr array initial_values{byte{'P'}, byte{'7'}};
+        constexpr array initial_values{
+            byte{'P'}, byte{'7'}, byte{'\n'}, byte{'W'}, byte{'I'}, byte{'D'}, byte{'T'}, byte{'H'}, byte{' '}, byte{'2'},
+            byte{'0'}, byte{'0'}, byte{'\n'}, byte{'H'}, byte{'E'}, byte{'I'}, byte{'G'}, byte{'H'}, byte{'T'}, byte{' '},
+            byte{'1'}, byte{'0'}, byte{'0'}, byte{'\n'}, byte{'D'}, byte{'E'}, byte{'P'}, byte{'T'}, byte{'H'}, byte{' '},
+            byte{'4'}, byte{'\n'}, byte{'M'}, byte{'A'}, byte{'X'}, byte{'V'}, byte{'A'}, byte{'L'}, byte{' '}, byte{'2'},
+            byte{'5'}, byte{'5'}, byte{'\n'}, byte{'T'}, byte{'U'}, byte{'P'}, byte{'L'}, byte{'T'}, byte{'Y'}, byte{'P'},
+            byte{'E'}, byte{' '}, byte{'R'}, byte{'G'}, byte{'B'}, byte{'_'}, byte{'A'}, byte{'L'}, byte{'P'}, byte{'H'},
+            byte{'A'}, byte{'\n'}, byte{'E'}, byte{'N'}, byte{'D'}, byte{'H'}, byte{'D'}, byte{'R'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
         const bool result{is_pnm_file(stream.get())};
         Assert::IsTrue(result);
     }
 
-    TEST_METHOD(parse_pam) // NOLINT
+    TEST_METHOD(parse_pam_rgb) // NOLINT
     {
         std::vector<char> source;
         std::string str1 = "P7\n";
@@ -92,9 +103,11 @@ public:
         source.insert(source.end(), str1.begin(), str1.end());
         str1 = "WIDTH 200\n";
         source.insert(source.end(), str1.begin(), str1.end());
-        str1 = "DEPTH 4\n";
+        str1 = "DEPTH 3\n";
         source.insert(source.end(), str1.begin(), str1.end());
         str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB\n";
         source.insert(source.end(), str1.begin(), str1.end());
         str1 = "ENDHDR\n";
         source.insert(source.end(), str1.begin(), str1.end());
@@ -107,6 +120,35 @@ public:
         Assert::AreEqual(100U, header.height);
         Assert::AreEqual(200U, header.width);
         Assert::AreEqual(static_cast<USHORT>(255U), header.MaxColorValue);
-        Assert::IsTrue(PnmType::ArbitraryMap == header.PnmType);
+        Assert::IsTrue(image_type::rgb == header.image_type);
+    }
+
+    TEST_METHOD(parse_pam_rgb_alpha) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 100\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 4\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header{reader};
+
+        Assert::AreEqual(100U, header.height);
+        Assert::AreEqual(200U, header.width);
+        Assert::AreEqual(static_cast<USHORT>(255U), header.MaxColorValue);
+        Assert::IsTrue(image_type::rgba == header.image_type);
     }
 };
