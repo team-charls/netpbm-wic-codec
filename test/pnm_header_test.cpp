@@ -151,4 +151,85 @@ public:
         Assert::AreEqual(static_cast<USHORT>(255U), header.MaxColorValue);
         Assert::IsTrue(image_type::rgba == header.image_type);
     }
+
+    TEST_METHOD(parse_pam_rgb_missing_required_height_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 4\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+
+        const HRESULT hr = header.parse(reader);
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+    TEST_METHOD(parse_pam_rgb_missing_required_width_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 100\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 4\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+
+        const HRESULT hr = header.parse(reader);
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+    TEST_METHOD(parse_pam_rgb_missing_required_depth_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 100\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+
+        const HRESULT hr = header.parse(reader);
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
 };

@@ -106,6 +106,9 @@ export struct pnm_header
     {
         char token_buffer[9];
         std::string tuple_type;
+        std::optional<uint32_t> local_width;
+        std::optional<uint32_t> local_height{};
+        std::optional<uint32_t> depth{};
 
         for (;;)
         {
@@ -116,17 +119,25 @@ export struct pnm_header
 
             if (token == "HEIGHT")
             {
-                height = streamReader.read_int();
+                if (local_height.has_value())
+                    return wincodec::error_bad_header;
+
+                local_height = streamReader.read_int();
             }
             else if (token == "WIDTH")
             {
-                width = streamReader.read_int();
+                if (local_width.has_value())
+                    return wincodec::error_bad_header;
+
+                local_width = streamReader.read_int();
             }
             else if (token == "DEPTH")
             {
-                const int depth = streamReader.read_int();
+                if (depth.has_value())
+                    return wincodec::error_bad_header;
+                depth = streamReader.read_int();
 
-                switch (depth)
+                switch (*depth)
                 {
                 case 1:
                     image_type = image_type::grayscale;
@@ -154,6 +165,9 @@ export struct pnm_header
             }
         }
 
+        if (!local_width.has_value() || !local_height.has_value() || !depth.has_value())
+            return wincodec::error_bad_header;
+
         switch (image_type)
         {
         case image_type::grayscale:
@@ -174,6 +188,9 @@ export struct pnm_header
         default:
             return wincodec::error_bad_header;
         }
+
+        width = local_width.value();
+        height = local_height.value();
 
         return S_OK;
     }
