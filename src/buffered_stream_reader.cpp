@@ -32,22 +32,22 @@ buffered_stream_reader::buffered_stream_reader(_In_ IStream* stream) : buffer_(M
     buffer_size_ = read;
 }
 
-uint32_t buffered_stream_reader::read_int()
+std::optional<uint32_t> buffered_stream_reader::read_int()
 {
     char str[12];
 
     read_string(str, sizeof(str));
     uint32_t value;
     if (const auto [ptr, ec] = std::from_chars(str, std::end(str), value); ec != std::errc())
-        winrt::throw_hresult(wincodec::error_bad_header);
+        return std::nullopt;
 
     return value;
 }
 
 bool buffered_stream_reader::try_read_bytes(void* buffer, const size_t size)
 {
-    ULONG bytes_read;
-    read_bytes(buffer, static_cast<ULONG>(size), &bytes_read);
+    size_t bytes_read;
+    read_bytes(std::span<std::byte>(static_cast<std::byte*>(buffer), size), bytes_read);
     if (bytes_read != size)
         return false;
 
@@ -60,7 +60,7 @@ char buffered_stream_reader::read_char()
     {
         if (buffer_size_ == MAX_BUFFER_SIZE)
         {
-            RefillBuffer();
+            refill_buffer();
 
             if (buffer_size_ < sizeof(char))
                 winrt::throw_hresult(wincodec::error_bad_header);
@@ -142,10 +142,10 @@ void buffered_stream_reader::read_bytes(void* buffer, size_t size)
                   wincodec::error_stream_read);
 }
 
-void buffered_stream_reader::read_bytes(void* buf, const ULONG count, ULONG* bytesRead)
+void buffered_stream_reader::read_bytes(std::span<std::byte> buffer, size_t& bytes_read)
 {
-    auto b{static_cast<BYTE*>(buf)};
-    ULONG remaining = count;
+    auto b{buffer.data()};
+    size_t remaining{buffer.size()};
 
     while (true)
     {
@@ -153,7 +153,7 @@ void buffered_stream_reader::read_bytes(void* buf, const ULONG count, ULONG* byt
         {
             memcpy(b, buffer_.data() + position_, remaining);
             position_ += remaining;
-            *bytesRead = count;
+            bytes_read = buffer.size();
             return;
         }
 
@@ -162,17 +162,17 @@ void buffered_stream_reader::read_bytes(void* buf, const ULONG count, ULONG* byt
         remaining -= static_cast<ULONG>(buffer_size_ - position_);
         position_ = buffer_size_;
 
-        RefillBuffer();
+        refill_buffer();
 
         if (buffer_size_ == 0)
         {
-            *bytesRead = count - remaining;
+            bytes_read = buffer.size() - remaining;
             return;
         }
     }
 }
 
-void buffered_stream_reader::RefillBuffer()
+void buffered_stream_reader::refill_buffer()
 {
     memcpy(buffer_.data(), buffer_.data() + position_, buffer_size_ - position_);
 

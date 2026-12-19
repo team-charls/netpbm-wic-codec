@@ -45,20 +45,20 @@ const Value* find(span<const Key, Extent> keys, span<Value, Extent> values, cons
     return nullptr;
 }
 
-[[nodiscard]] uint32_t compute_bit_depth(const PnmType type, const uint32_t max_value) noexcept
+[[nodiscard]] uint32_t compute_bit_depth(const image_type image_type, const uint32_t max_value) noexcept
 {
-    switch (type)
+    switch (image_type)
     {
-    case PnmType::Bitmap:
+    case image_type::black_and_white:
         return 2;
 
-    case PnmType::Graymap:
+    case image_type::grayscale:
         return std::bit_width(max_value);
 
-    case PnmType::Pixmap:
+    case image_type::rgb:
         return std::bit_width(max_value) * 3;
 
-    case PnmType::ArbitraryMap:
+    case image_type::rgba:
         return std::bit_width(max_value) * 4;
     }
 
@@ -78,12 +78,20 @@ struct property_store : winrt::implements<property_store, IInitializeWithStream,
         if (initialized_)
             return error_already_initialized;
 
+        if (!stream)
+            return error_invalid_argument;
+
         buffered_stream_reader stream_reader{stream};
-        const pnm_header header{stream_reader};
+        pnm_header header;
+
+        // Any stream can be passed into the property store: failures are to be expected.
+        const HRESULT hr{header.try_parse(stream_reader)};
+        if (FAILED(hr))
+            return hr;
 
         property_values_[0] = property_variant{header.width};
         property_values_[1] = property_variant{header.height};
-        property_values_[2] = property_variant{compute_bit_depth(header.PnmType, header.MaxColorValue)};
+        property_values_[2] = property_variant{compute_bit_depth(header.image_type, header.MaxColorValue)};
         property_values_[3] = property_variant{(to_wstring(header.width) + L" x " + to_wstring(header.height)).c_str()};
         property_values_[4] = property_variant{static_cast<std::uint16_t>(IMAGE_COMPRESSION_UNCOMPRESSED)};
 
@@ -142,7 +150,6 @@ struct property_store : winrt::implements<property_store, IInitializeWithStream,
     {
         TRACE("{} property_store::GetValue\n", fmt_ptr(this));
         check_state();
-
 
         if (const auto* property_value{find(span{property_keys}, span{property_values_}, key)}; property_value)
         {

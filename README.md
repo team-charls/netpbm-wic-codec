@@ -9,39 +9,45 @@
 [![REUSE status](https://api.reuse.software/badge/github.com/team-charls/netpbm-wic-codec)](https://api.reuse.software/info/github.com/team-charls/netpbm-wic-codec)
 [![winget package](https://img.shields.io/winget/v/TeamCharLS.NetpbmWicCodec)](https://winstall.app/apps/TeamCharLS.NetpbmWicCodec)
 
-This Windows Imaging Component (WIC) codec makes it possible to decode .pgm and .ppm files with Windows applications that can leverage WIC codecs.
-It makes it possible to view Netpbm encoded images in Windows PhotoViewer, Windows Explorer (including thumbnails)
-and import these images in Microsoft Office documents.
+This Windows Imaging Component (WIC) codec makes it possible to decode
+.pgm, .ppm and .pam files with Windows applications that can leverage WIC codecs.
+It makes it possible to view Netpbm encoded images in Windows PhotoViewer,
+Windows Explorer (including thumbnails) and import these images in
+Microsoft Office documents.
 
-It is a C++ 23 implementation originally based on the [PNM WIC Image Codec project](https://github.com/chausner/PnmWicImageCodec).
-It leverages the C++/WinRT framework to implement the classic COM components required for a WIC codec and uses Wix for the installer.
+It is a C++ 23 implementation originally based on the
+[PNM WIC Image Codec project](https://github.com/chausner/PnmWicImageCodec).
+It leverages the C++/WinRT framework to implement the classic COM components
+required for a WIC codec and uses Wix for the installer.
 
 ## Introduction
 
-Netpbm is the name of an open source package of graphics programs and a programming library.
-It defines several graphics formats that are not compressed but are easy to exchange between different
-platforms:
+Netpbm is the name of an open source package of graphics programs and a
+programming library. It defines several graphics formats that are not
+compressed but are easy to exchange between different platforms:
 
-|Type                  |Extension|Magic number     |Color model                             |
-|----------------------|---------|-----------------|----------------------------------------|
-|Portable BitMap       |.pbm     |P1,P4            | 0-1 (white & black)                    |
-|Portable GrayMap      |.pgm     |P2,P5            | 0-255, 0-65535 * 1 channel (gray scale)|
-|Portable Pixel Map    |.ppm     |P3,P6            | 0-255, 0-65535 * 3 channels (RGB)      |
-|Portable AnyMap       |.pnm     |P1,P2,P3,P4,P5,P6|Several                                 |
-|Portable Arbitrary Map|.pam     |P7               |Several                                 |
+|Type                  |Extension|Magic number     |Color model                            |
+|----------------------|---------|-----------------|---------------------------------------|
+|Portable BitMap       |.pbm     |P1,P4            |0-1 (white & black)                    |
+|Portable GrayMap      |.pgm     |P2,P5            |0-255, 0-65535 * 1 channel (gray scale)|
+|Portable Pixel Map    |.ppm     |P3,P6            |0-255, 0-65535 * 3 channels (RGB)      |
+|Portable AnyMap       |.pnm     |P1,P2,P3,P4,P5,P6|Several                                |
+|Portable Arbitrary Map|.pam     |P7               |gray scale, RGB, RGBA                  |
 
 ### Color Model \ Color Space
 
 The Netpbm format only supports to store the color model but not the actual color space.
 Several color spaces are used in practice, for example: BT.709 and sRGB.
 As no color space information is available the codec doesn't provide it through its COM interface.
-It is up to to displaying application to select the matching color space. For RGB images this is typical sRGB on Windows.
+It is up to to displaying application to select the matching color space.
+For RGB images this is typical sRGB on Windows.
 
 ### WIC
 
-The Windows Imaging Component (WIC) is a built-in codec framework of Windows that makes it possible
-to create independent native image codecs that can be used by a large set of applications.
-WIC is implemented using COM technology. Image codecs for many popular formats are already pre-installed on Windows.
+The Windows Imaging Component (WIC) is a built-in codec framework of Windows
+that makes it possible to create independent native image codecs that can be
+used by a large set of applications. WIC is implemented using COM technology.
+Image codecs for many popular formats are already pre-installed on Windows.
 
 ## Installing
 
@@ -112,6 +118,8 @@ The following table lists the formats that can be decoded:
 |P5   |              1|      10,12,16*|GUID_WICPixelFormat16bppGray|
 |P6   |              3|              8|GUID_WICPixelFormat24bppRGB |
 |P6   |              3|             16|GUID_WICPixelFormat48bppRGB |
+|P7   |              1|              8|GUID_WICPixelFormat8bppGray |
+|P7   |              3|              8|GUID_WICPixelFormat24bppRGB |
 |P7   |              4|              8|GUID_WICPixelFormat32bppRGBA|
 
 Note *: monochrome images with 10 or 12 bits per sample will be upscaled to 16 bits per sample.
