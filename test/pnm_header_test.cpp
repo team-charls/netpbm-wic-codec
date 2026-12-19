@@ -175,7 +175,7 @@ public:
         pnm_header header;
 
 
-        const HRESULT hr = header.parse(reader);
+        const HRESULT hr{header.try_parse(reader)};
         Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
     }
 
@@ -202,7 +202,7 @@ public:
         pnm_header header;
 
 
-        const HRESULT hr = header.parse(reader);
+        const HRESULT hr{header.try_parse(reader)};
         Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
     }
 
@@ -229,7 +229,122 @@ public:
         pnm_header header;
 
 
-        const HRESULT hr = header.parse(reader);
+        const HRESULT hr{header.try_parse(reader)};
         Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
     }
+
+    TEST_METHOD(parse_pam_bad_height_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 0\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 4\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+        const HRESULT hr{header.try_parse(reader)};
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+    TEST_METHOD(parse_pam_bad_width_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 0\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 4\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+        const HRESULT hr{header.try_parse(reader)};
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+    TEST_METHOD(parse_pam_bad_depth_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 255\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 0\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+        const HRESULT hr{header.try_parse(reader)};
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+    TEST_METHOD(parse_pam_bad_max_value_returns_error) // NOLINT
+    {
+        std::vector<char> source;
+        std::string str1 = "P7\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "HEIGHT 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "WIDTH 200\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "MAXVAL 0\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "DEPTH 2\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "TUPLTYPE RGB_ALPHA\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+        str1 = "ENDHDR\n";
+        source.insert(source.end(), str1.begin(), str1.end());
+
+        const com_ptr stream{create_memory_stream(source.data(), source.size())};
+
+        buffered_stream_reader reader{stream.get()};
+        pnm_header header;
+
+        const HRESULT hr{header.try_parse(reader)};
+        Assert::AreEqual(WINCODEC_ERR_BADHEADER, hr);
+    }
+
+
+
 };

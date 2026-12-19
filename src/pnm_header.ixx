@@ -16,6 +16,7 @@ import hresults;
 import util;
 
 using std::uint32_t;
+using std::uint16_t;
 using winrt::throw_hresult;
 
 export enum class image_type { black_and_white, grayscale, rgb, rgba};
@@ -26,30 +27,30 @@ export struct pnm_header
     bool AsciiFormat;
     uint32_t width;
     uint32_t height;
-    USHORT MaxColorValue;
+    uint16_t MaxColorValue;
 
     pnm_header() = default;
 
     explicit pnm_header(buffered_stream_reader& streamReader)
     {
-        winrt::check_hresult(parse(streamReader));
+        winrt::check_hresult(try_parse(streamReader));
     }
 
-    HRESULT parse(buffered_stream_reader& streamReader)
+    HRESULT try_parse(buffered_stream_reader& streamReader)
     {
-        char magic[2];
-        ULONG bytesRead;
+        std::array<std::byte, 2> magic;
+        size_t bytesRead;
 
-        streamReader.read_bytes(&magic, sizeof(magic), &bytesRead);
-        if (bytesRead != sizeof(magic))
+        streamReader.read_bytes(magic, bytesRead);
+        if (bytesRead != magic.size())
             return wincodec::error_bad_header;
 
-        if (magic[0] != 'P')
+        if (magic[0] != std::byte{'P'})
             return wincodec::error_bad_header;
 
         AsciiFormat = false;
 
-        switch (magic[1])
+        switch (static_cast<char>(magic[1]))
         {
         case '1': // P1: bitmap, ASCII
             AsciiFormat = true;
@@ -79,8 +80,8 @@ export struct pnm_header
         if (AsciiFormat)
             return wincodec::error_bad_header; // not supported yet.
 
-        width = streamReader.read_int();
-        height = streamReader.read_int();
+        width = streamReader.read_int().value_or(0);
+        height = streamReader.read_int().value_or(0);
 
         if (width < 1 || height < 1)
             return wincodec::error_bad_header;
@@ -89,15 +90,15 @@ export struct pnm_header
 
         if (image_type != image_type::black_and_white)
         {
-            maxColorValue = streamReader.read_int();
+            maxColorValue = streamReader.read_int().value_or(0);
         }
         else
             maxColorValue = 1;
 
-        if (maxColorValue < 1 || maxColorValue > 65535)
+        if (maxColorValue < 1)
             return wincodec::error_bad_header;
 
-        MaxColorValue = static_cast<USHORT>(maxColorValue);
+        MaxColorValue = static_cast<uint16_t>(maxColorValue);
 
         return S_OK;
     }
@@ -107,8 +108,9 @@ export struct pnm_header
         char token_buffer[9];
         std::string tuple_type;
         std::optional<uint32_t> local_width;
-        std::optional<uint32_t> local_height{};
-        std::optional<uint32_t> depth{};
+        std::optional<uint32_t> local_height;
+        std::optional<uint32_t> depth;
+        std::optional<uint16_t> max_value;
 
         for (;;)
         {
@@ -155,7 +157,9 @@ export struct pnm_header
             }
             else if (token == "MAXVAL")
             {
-                MaxColorValue = static_cast<USHORT>(streamReader.read_int());
+                if (max_value.has_value())
+                    return wincodec::error_bad_header;
+                max_value = static_cast<uint16_t>(streamReader.read_int().value_or(0));
             }
             else if (token == "TUPLTYPE")
             {
@@ -165,7 +169,11 @@ export struct pnm_header
             }
         }
 
+        // Validate that all required fields have been set.
         if (!local_width.has_value() || !local_height.has_value() || !depth.has_value())
+            return wincodec::error_bad_header;
+
+        if (*local_width < 1 || *local_height < 1 || *depth < 1 || *max_value < 1)
             return wincodec::error_bad_header;
 
         switch (image_type)
@@ -189,8 +197,9 @@ export struct pnm_header
             return wincodec::error_bad_header;
         }
 
-        width = local_width.value();
-        height = local_height.value();
+        width = *local_width;
+        height = *local_height;
+        MaxColorValue = *max_value; 
 
         return S_OK;
     }
@@ -260,7 +269,7 @@ export bool is_pnm_file(_In_ IStream* stream)
     {
         buffered_stream_reader stream_reader{stream};
 
-        HRESULT hr = pnm_header().parse(stream_reader);
+        HRESULT hr = pnm_header().try_parse(stream_reader);
         if (SUCCEEDED(hr))
             return true;
     }

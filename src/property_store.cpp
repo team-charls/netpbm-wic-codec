@@ -78,8 +78,16 @@ struct property_store : winrt::implements<property_store, IInitializeWithStream,
         if (initialized_)
             return error_already_initialized;
 
+        if (!stream)
+            return error_invalid_argument;
+
         buffered_stream_reader stream_reader{stream};
-        const pnm_header header{stream_reader};
+        pnm_header header;
+
+        // Any stream can be passed into the property store: failures are to be expected.
+        const HRESULT hr{header.try_parse(stream_reader)};
+        if (FAILED(hr))
+            return hr;
 
         property_values_[0] = property_variant{header.width};
         property_values_[1] = property_variant{header.height};
@@ -142,7 +150,6 @@ struct property_store : winrt::implements<property_store, IInitializeWithStream,
     {
         TRACE("{} property_store::GetValue\n", fmt_ptr(this));
         check_state();
-
 
         if (const auto* property_value{find(span{property_keys}, span{property_values_}, key)}; property_value)
         {

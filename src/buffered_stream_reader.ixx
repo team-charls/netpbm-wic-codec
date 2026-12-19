@@ -16,7 +16,7 @@ export class buffered_stream_reader final
 public:
     explicit buffered_stream_reader(_In_ IStream* stream);
 
-    [[nodiscard]] std::uint32_t read_int();
+    [[nodiscard]] std::optional<std::uint32_t> read_int();
     [[nodiscard]] bool try_read_bytes(void* buffer, size_t size);
     void read_bytes(void* buffer, size_t size);
 
@@ -27,13 +27,13 @@ public:
         return bytes;
     }
 
-    void read_bytes(void* buf, ULONG count, ULONG* bytesRead);
+    void read_bytes(std::span<std::byte> buffer, size_t& bytes_read);
     void read_string(char* str, ULONG maxCount);
 
 private:
     char read_char();
     void skip_line();
-    void RefillBuffer();
+    void refill_buffer();
 
     winrt::com_ptr<IStream> stream_;
     std::vector<BYTE> buffer_;

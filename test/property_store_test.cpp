@@ -98,6 +98,18 @@ public:
         Assert::AreEqual(wincodec::error_bad_header, result);
     }
 
+    TEST_METHOD(Initialize_null_stream) // NOLINT
+    {
+        const auto property_store{codec_factory_.create_property_store()};
+        const auto initialize_with_stream{property_store.as<IInitializeWithStream>()};
+
+        std::vector<char> source;
+        const std::string pnm_header{"P6 400 "};
+        source.insert(source.end(), pnm_header.cbegin(), pnm_header.cend());
+        auto result{initialize_with_stream->Initialize(nullptr, STGM_READ)};
+        Assert::AreEqual(error_invalid_argument, result);
+    }
+
     TEST_METHOD(IsPropertyWritable)
     {
         const auto property_store{codec_factory_.create_property_store()};
