@@ -28,7 +28,7 @@ public:
     }
 
     void read_bytes(std::span<std::byte> buffer, size_t& bytes_read);
-    void read_string(char* str, ULONG maxCount);
+    void read_string(std::span<char> str_buffer);
 
 private:
     char read_char();

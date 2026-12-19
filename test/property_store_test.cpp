@@ -106,6 +106,8 @@ public:
         std::vector<char> source;
         const std::string pnm_header{"P6 400 "};
         source.insert(source.end(), pnm_header.cbegin(), pnm_header.cend());
+
+        SUPPRESS_WARNING_6387_INVALID_ARGUMENT_NEXT_LINE
         auto result{initialize_with_stream->Initialize(nullptr, STGM_READ)};
         Assert::AreEqual(error_invalid_argument, result);
     }

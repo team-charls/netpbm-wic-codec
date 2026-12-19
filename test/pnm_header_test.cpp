@@ -20,65 +20,67 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 TEST_CLASS(pnm_header_test)
 {
 public:
-    TEST_METHOD(is_pnm_file_for_p1) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p1) // NOLINT
     {
         constexpr array initial_values{byte{'P'}, byte{'1'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsFalse(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p2) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p2) // NOLINT
     {
         constexpr array initial_values{byte{'P'}, byte{'2'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsFalse(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p3) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p3) // NOLINT
     {
         constexpr array initial_values{byte{'P'}, byte{'3'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsFalse(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p4) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p4) // NOLINT
     {
-        constexpr array initial_values{byte{'P'}, byte{'4'}};
+        constexpr array initial_values{byte{'P'},  byte{'4'}, byte{'\n'}, byte{'4'}, byte{'0'},
+                                       byte{'0'},  byte{' '}, byte{'3'},  byte{'0'}, byte{'0'},
+                                       byte{'\n'}, byte{'2'}, byte{'5'},  byte{'5'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsFalse(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p5) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p5) // NOLINT
     {
         constexpr array initial_values{
             byte{'P'}, byte{'5'}, byte{'\n'}, byte{'4'}, byte{'0'}, byte{'0'}, byte{' '}, byte{'3'}, byte{'0'}, byte{'0'},
             byte{'\n'}, byte{'2'}, byte{'5'}, byte{'5'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsTrue(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p6) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p6) // NOLINT
     {
         constexpr array initial_values{byte{'P'},  byte{'6'}, byte{'\n'}, byte{'4'}, byte{'0'},
                                        byte{'0'},  byte{' '}, byte{'3'},  byte{'0'}, byte{'0'},
                                        byte{'\n'}, byte{'2'}, byte{'5'},  byte{'5'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsTrue(result);
     }
 
-    TEST_METHOD(is_pnm_file_for_p7) // NOLINT
+    TEST_METHOD(is_decodable_pnm_file_for_p7) // NOLINT
     {
         constexpr array initial_values{
             byte{'P'}, byte{'7'}, byte{'\n'}, byte{'W'}, byte{'I'}, byte{'D'}, byte{'T'}, byte{'H'}, byte{' '}, byte{'2'},
@@ -90,7 +92,7 @@ public:
             byte{'A'}, byte{'\n'}, byte{'E'}, byte{'N'}, byte{'D'}, byte{'H'}, byte{'D'}, byte{'R'}, byte{'\n'}};
         const com_ptr stream{create_memory_stream(initial_values)};
 
-        const bool result{is_pnm_file(stream.get())};
+        const bool result{is_decodable_pnm_file(stream.get())};
         Assert::IsTrue(result);
     }
 

@@ -15,11 +15,11 @@ import buffered_stream_reader;
 import hresults;
 import util;
 
-using std::uint32_t;
 using std::uint16_t;
+using std::uint32_t;
 using winrt::throw_hresult;
 
-export enum class image_type { black_and_white, grayscale, rgb, rgba};
+export enum class image_type { black_and_white, grayscale, rgb, rgba };
 
 export struct pnm_header
 {
@@ -114,7 +114,7 @@ export struct pnm_header
 
         for (;;)
         {
-            streamReader.read_string(token_buffer, 9);
+            streamReader.read_string(token_buffer);
             const std::string_view token{token_buffer};
             if (token == "ENDHDR")
                 break;
@@ -164,7 +164,7 @@ export struct pnm_header
             else if (token == "TUPLTYPE")
             {
                 char tuple_type_buffer[17];
-                streamReader.read_string(tuple_type_buffer, 16);
+                streamReader.read_string(tuple_type_buffer);
                 tuple_type = tuple_type_buffer;
             }
         }
@@ -199,7 +199,7 @@ export struct pnm_header
 
         width = *local_width;
         height = *local_height;
-        MaxColorValue = *max_value; 
+        MaxColorValue = *max_value;
 
         return S_OK;
     }
@@ -263,20 +263,14 @@ export [[nodiscard]] std::optional<std::pair<GUID, uint32_t>> try_get_pixel_form
 }
 
 
-export bool is_pnm_file(_In_ IStream* stream)
+export bool is_decodable_pnm_file(_In_ IStream* stream)
 {
-    try
-    {
-        buffered_stream_reader stream_reader{stream};
+    buffered_stream_reader stream_reader{stream};
 
-        HRESULT hr = pnm_header().try_parse(stream_reader);
-        if (SUCCEEDED(hr))
-            return true;
-    }
-    catch (winrt::hresult_error const&)
-    {
-        // Failed I/O operations are considered as not a PNM file.
-    }
+    pnm_header header;
+    if (failed(header.try_parse(stream_reader)))
+        return false;
 
-    return false;
+    return try_get_pixel_format_and_shift(header.image_type, static_cast<uint32_t>(std::bit_width(header.MaxColorValue)))
+        .has_value();
 }

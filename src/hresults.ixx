@@ -44,6 +44,7 @@ constexpr HRESULT error_bad_header{WINCODEC_ERR_BADHEADER};
 constexpr HRESULT error_bad_image{WINCODEC_ERR_BADIMAGE};
 constexpr HRESULT error_stream_not_available{WINCODEC_ERR_STREAMNOTAVAILABLE};
 constexpr HRESULT error_stream_read{WINCODEC_ERR_STREAMREAD};
+constexpr HRESULT error_bad_stream_data{WINCODEC_ERR_BADSTREAMDATA};
 
 } // namespace wincodec
 

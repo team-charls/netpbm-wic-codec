@@ -17,6 +17,7 @@ import pnm_header;
 import guids;
 import netpbm_bitmap_frame_decode;
 import util;
+import stream_position_guard;
 import "macros.hpp";
 
 using std::scoped_lock;
@@ -41,15 +42,14 @@ struct netpbm_bitmap_decoder : winrt::implements<netpbm_bitmap_decoder, IWICBitm
         // Custom decoder implementations should save the current position of the specified IStream,
         // read whatever information is necessary in order to determine which capabilities
         // it can provide for the supplied stream, and restore the stream position.
-        ULARGE_INTEGER original_position;
-        check_hresult(stream->Seek({}, STREAM_SEEK_CUR, &original_position));
+        stream_position_guard position_guard{stream};
+        const bool can_decode{is_decodable_pnm_file(stream)};
+        position_guard.restore();
 
-        if (is_pnm_file(stream))
+        if (can_decode)
         {
             *capability = WICBitmapDecoderCapabilityCanDecodeAllImages;
         }
-
-        check_hresult(stream->Seek(*reinterpret_cast<LARGE_INTEGER*>(&original_position), STREAM_SEEK_CUR, nullptr));
 
         TRACE("{} netpbm_bitmap_decoder::QueryCapability.2, *capability={}\n", fmt_ptr(this), *capability);
         return success_ok;

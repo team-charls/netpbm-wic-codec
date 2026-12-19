@@ -73,6 +73,7 @@
     <ClCompile Include="property_store.ixx" />
     <ClCompile Include="property_variant.ixx" />
     <ClCompile Include="registry.ixx" />
+    <ClCompile Include="stream_position_guard.ixx" />
     <ClCompile Include="util.ixx" />
   </ItemGroup>
   <ItemGroup>

@@ -36,7 +36,7 @@ std::optional<uint32_t> buffered_stream_reader::read_int()
 {
     char str[12];
 
-    read_string(str, sizeof(str));
+    read_string(str);
     uint32_t value;
     if (const auto [ptr, ec] = std::from_chars(str, std::end(str), value); ec != std::errc())
         return std::nullopt;
@@ -83,9 +83,10 @@ void buffered_stream_reader::skip_line()
     }
 }
 
-void buffered_stream_reader::read_string(char* str, const ULONG maxCount)
+void buffered_stream_reader::read_string(std::span<char> buffer)
 {
-    ASSERT(maxCount > 0);
+    ASSERT(buffer.size() > 0);
+    char* str{buffer.data()};
 
     ULONG charsRead = 0;
 
@@ -110,15 +111,15 @@ void buffered_stream_reader::read_string(char* str, const ULONG maxCount)
             }
             else
             {
-                winrt::throw_hresult(WINCODEC_ERR_BADSTREAMDATA);
+                winrt::throw_hresult(wincodec::error_bad_stream_data);
             }
 
         *str = c;
-        str++;
+        str = str + 1;
         charsRead++;
 
-        if (charsRead == maxCount)
-            winrt::throw_hresult(WINCODEC_ERR_BADSTREAMDATA);
+        if (charsRead == buffer.size())
+            winrt::throw_hresult(wincodec::error_bad_stream_data);
     }
 }
 
