@@ -260,9 +260,14 @@ public:
         decode_2_bit_monochrome(L"2bit_7x1.pgm", "2bit_7x1.pgm");
     }
 
-    TEST_METHOD(decode_2_bit_monochrome_parrot) // NOLINT
+    TEST_METHOD(decode_2_bit_monochrome_parrot_pgm) // NOLINT
     {
         decode_2_bit_monochrome(L"2bit_parrot_150x200.pgm", "2bit_parrot_150x200.pgm");
+    }
+
+    TEST_METHOD(decode_2_bit_monochrome_parrot_pam) // NOLINT
+    {
+        decode_2_bit_monochrome(L"2bit_parrot_150x200.pam", "2bit_parrot_150x200.pgm");
     }
 
     TEST_METHOD(decode_4_bit_monochrome_4_pixels) // NOLINT
