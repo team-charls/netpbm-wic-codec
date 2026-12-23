@@ -66,7 +66,7 @@ struct netpbm_bitmap_decoder : winrt::implements<netpbm_bitmap_decoder, IWICBitm
         TRACE("{} netpbm_bitmap_decoder::Initialize, stream address={}, cache_options={}\n", fmt_ptr(this), fmt_ptr(stream),
               static_cast<int>(cache_options));
 
-        scoped_lock lock{mutex_};
+        scoped_lock _{mutex_};
         source_stream_.copy_from(check_in_pointer(stream));
         bitmap_frame_decode_.attach(nullptr);
 
@@ -185,7 +185,7 @@ struct netpbm_bitmap_decoder : winrt::implements<netpbm_bitmap_decoder, IWICBitm
 
         check_condition(index == 0, wincodec::error_frame_missing);
 
-        scoped_lock lock{mutex_};
+        scoped_lock _{mutex_};
         check_condition(static_cast<bool>(source_stream_), wincodec::error_not_initialized);
 
         if (!bitmap_frame_decode_)
