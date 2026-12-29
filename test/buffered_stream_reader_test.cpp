@@ -24,11 +24,11 @@ public:
         source.push_back(1);
         buffered_stream_reader reader(create_memory_stream(source).get());
 
-        std::vector<char> destination(2);
-        ULONG bytes_read;
-        reader.read_bytes(destination.data(), static_cast<ULONG>(destination.size()), &bytes_read);
+        std::vector<std::byte> destination(2);
+        size_t bytes_read;
+        reader.read_bytes(destination, bytes_read);
 
-        Assert::AreEqual(2UL, bytes_read);
+        Assert::AreEqual(2UZ, bytes_read);
     }
 
     TEST_METHOD(read_bytes_not_enough_available) // NOLINT
@@ -37,23 +37,23 @@ public:
         source.push_back(0);
         buffered_stream_reader reader(create_memory_stream(source).get());
 
-        std::vector<char> destination(2);
-        ULONG bytes_read;
-        reader.read_bytes(destination.data(), static_cast<ULONG>(destination.size()), &bytes_read);
+        std::vector<std::byte> destination(2);
+        size_t bytes_read;
+        reader.read_bytes(destination, bytes_read);
 
-        Assert::AreEqual(1UL, bytes_read);
+        Assert::AreEqual(1UZ, bytes_read);
     }
 
     TEST_METHOD(read_int) // NOLINT
     {
         std::vector<char> source;
-        std::string str1 = "256 ";
+        std::string str1{"256 "};
         source.insert(source.end(), str1.begin(), str1.end());
         buffered_stream_reader reader(create_memory_stream(source).get());
 
-        const auto value = reader.read_int();
+        const auto value{reader.read_int()};
 
-        Assert::AreEqual(256U, value);
+        Assert::AreEqual(256U, *value);
     }
 
 private:

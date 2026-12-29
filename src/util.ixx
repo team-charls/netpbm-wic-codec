@@ -79,6 +79,11 @@ export [[nodiscard]] constexpr bool failed(const hresult result) noexcept
     return result < 0;
 }
 
+export [[nodiscard]] constexpr bool succeeded(const hresult result) noexcept
+{
+    return result >= 0;
+}
+
 export template<typename T>
 T* check_in_pointer(_In_ T* pointer)
 {

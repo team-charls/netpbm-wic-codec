@@ -29,59 +29,14 @@ using winrt::throw_hresult;
 
 namespace {
 
-[[nodiscard]] std::pair<GUID, uint32_t> get_pixel_format_and_shift(const PnmType type, const uint32_t bits_per_sample)
+[[nodiscard]] std::pair<GUID, uint32_t> get_pixel_format_and_shift(const image_type image_type, const uint32_t bits_per_sample)
 {
-    switch (type)
+    const auto result{try_get_pixel_format_and_shift(image_type, bits_per_sample)};
+    if (!result)
     {
-    case PnmType::Bitmap:
-        break;
-
-    case PnmType::Graymap:
-        switch (bits_per_sample)
-        {
-        case 2:
-            return {GUID_WICPixelFormat2bppGray, 0};
-
-        case 4:
-            return {GUID_WICPixelFormat4bppGray, 0};
-
-        case 8:
-            return {GUID_WICPixelFormat8bppGray, 0};
-
-        case 10:
-        case 12:
-        case 16:
-            return {GUID_WICPixelFormat16bppGray, 16 - bits_per_sample};
-
-        default:
-            break;
-        }
-        break;
-
-    case PnmType::Pixmap:
-        switch (bits_per_sample)
-        {
-        case 8:
-            return {GUID_WICPixelFormat24bppRGB, 0};
-        case 16:
-            return {GUID_WICPixelFormat48bppRGB, 0};
-        default:
-            break;
-        }
-        break;
-
-    case PnmType::ArbitraryMap:
-        switch (bits_per_sample)
-        {
-        case 8:
-            return {GUID_WICPixelFormat32bppRGBA, 0};
-        default:
-            break;
-        }
-        break;
+        throw_hresult(wincodec::error_unsupported_pixel_format);
     }
-
-    throw_hresult(wincodec::error_unsupported_pixel_format);
+    return *result;
 }
 
 constexpr void convert_to_little_endian(span<uint16_t> samples) noexcept
@@ -318,7 +273,7 @@ void decode_pam_bitmap(buffered_stream_reader& stream_reader, const pnm_header& 
     buffered_stream_reader stream_reader{source_stream};
     const pnm_header header{stream_reader};
     const uint32_t bits_per_sample{static_cast<uint32_t>(std::bit_width(header.MaxColorValue))};
-    const auto& [pixel_format, sample_shift] = get_pixel_format_and_shift(header.PnmType, bits_per_sample);
+    const auto& [pixel_format, sample_shift] = get_pixel_format_and_shift(header.image_type, bits_per_sample);
 
     com_ptr<IWICBitmap> bitmap;
     check_hresult(factory->CreateBitmap(header.width, header.height, pixel_format, WICBitmapCacheOnLoad, bitmap.put()));
@@ -337,18 +292,18 @@ void decode_pam_bitmap(buffered_stream_reader& stream_reader, const pnm_header& 
     winrt::check_hresult(bitmap_lock->GetDataPointer(&data_buffer_size, reinterpret_cast<BYTE**>(&data_buffer)));
     __assume(data_buffer != nullptr);
 
-    switch (header.PnmType)
+    switch (header.image_type)
     {
-    case PnmType::Graymap:
+    case image_type::grayscale:
         decode_monochrome_bitmap(stream_reader, header, bits_per_sample, sample_shift, stride,
                                  {data_buffer, data_buffer_size});
         break;
 
-    case PnmType::Pixmap:
+    case image_type::rgb:
         decode_color_bitmap(stream_reader, header, bits_per_sample, stride, {data_buffer, data_buffer_size});
         break;
 
-    case PnmType::ArbitraryMap:
+    case image_type::rgba:
         decode_pam_bitmap(stream_reader, header, bits_per_sample, stride, {data_buffer, data_buffer_size});
         break;
 
